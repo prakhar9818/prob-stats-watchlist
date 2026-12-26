@@ -1,0 +1,15 @@
+{
+  "name": "prob-stats-watchlist",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Probability & Statistics watch list: plays each lecture in the app, syncs ticks, notes and playback position across devices (Firebase Auth + Firestore, hosted on GitHub Pages).",
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes http-server@14.1.1 -p 5173 -c-1 .",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}

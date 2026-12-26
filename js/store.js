@@ -1,0 +1,49 @@
+// Sign-in and sync: Firebase Authentication (Google) + Cloud Firestore.
+// Each video is one document: users/{uid}/videos/{videoKey} = {d, c, u, pos, dur}.
+// Firestore keeps an offline copy in IndexedDB, so ticks made offline sync when the device is back online.
+// The security rules (firestore.rules) let only the owner's account read or write anything.
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,signOut as fbSignOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,setDoc,getDoc,collection,onSnapshot} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+import {firebaseConfig} from "./firebase-config.js";
+
+let app,auth,db,user=null,unsub=null;
+
+export function initStore({onUser,onVideos,onLinks,onStatus}){
+  app=initializeApp(firebaseConfig);
+  auth=getAuth(app);
+  db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+  onAuthStateChanged(auth,async u=>{
+    if(unsub){unsub();unsub=null}
+    user=u;
+    if(!u){onUser(null,false);return}
+    // Only the owner passes the security rules; anyone else is told and keeps using this device only.
+    let owner=true;
+    try{const s=await getDoc(doc(db,"users",u.uid,"meta","links"));onLinks(s.exists()?s.data():null)}
+    catch(e){owner=!(e&&e.code==="permission-denied");if(owner)onStatus("error")}
+    onUser(u,owner);
+    if(!owner)return;
+    onStatus("connecting");
+    unsub=onSnapshot(collection(db,"users",u.uid,"videos"),{includeMetadataChanges:true},snap=>{
+      const changes=snap.docChanges().map(c=>({k:c.doc.id,v:c.doc.data()}));
+      onVideos(changes,snap.metadata.fromCache,snap.metadata.hasPendingWrites);
+    },()=>onStatus("error"));
+  });
+}
+
+export async function signIn(){
+  const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
+  try{await signInWithPopup(auth,p)}
+  catch(e){
+    // Some phones block pop-ups; fall back to a full-page redirect.
+    if(e&&(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"))await signInWithRedirect(auth,p);
+    else if(!(e&&(e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request")))throw e;
+  }
+}
+export const signOut=()=>fbSignOut(auth);
+export const currentUser=()=>user;
+
+export async function pushVideo(k,rec){
+  if(!user)throw new Error("not signed in");
+  await setDoc(doc(db,"users",user.uid,"videos",k),rec,{merge:true});
+}
