@@ -85,10 +85,11 @@ test("import keeps the newer side and ignores unknown keys",()=>{
 test("notes docs list: only known keys and well-formed ids, newest first",()=>{
   const keys=new Set(all.map(i=>i.k));
   const id="1xppj__fjQXJo8pz8YdGwFV4Os5CrMDJ9Q4qrg-qTtJw";
-  const j=JSON.stringify({pb13:[[1,id,5],[2,id,9],[3,"bad id",1],["x",id,1]],evil:[[1,id,1]],pb0:"nope",pb1:[]});
+  const j=JSON.stringify({pb13:[[1,id.replace("1x","1y"),5],[2,id,9],[3,"bad id",1],["x",id,1]],evil:[[1,id,1]],pb0:"nope",pb1:[]});
   const d=parseDocs(j,keys);
   assert.deepEqual(Object.keys(d),["pb13"]);
   assert.deepEqual(d.pb13.map(o=>o.v),[2,1]);
+  assert.equal(parseDocs(JSON.stringify({pb0:[[1,id,1],[1,id,1]]}),keys).pb0.length,1,"a doc listed twice shows once");
   assert.equal(d.pb13[0].url,"https://docs.google.com/document/d/"+id+"/edit");
   assert.deepEqual(parseDocs("not json",keys),{});
   assert.deepEqual(parseDocs(null,keys),{});

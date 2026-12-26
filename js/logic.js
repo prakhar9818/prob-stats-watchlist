@@ -74,7 +74,8 @@ export function parseDocs(j,validKeys){
     if(!validKeys.has(k)||!Array.isArray(L))continue;
     const vs=L.filter(x=>Array.isArray(x)&&Number.isInteger(x[0])&&x[0]>0&&typeof x[1]==="string"&&/^[\w-]{20,100}$/.test(x[1]))
       .map(x=>({v:x[0],id:x[1],t:Number.isFinite(x[2])?x[2]:0,url:"https://docs.google.com/document/d/"+x[1]+"/edit"}))
-      .sort((a,b)=>b.v-a.v||b.t-a.t);
+      .sort((a,b)=>b.v-a.v||b.t-a.t)
+      .filter((o,i,arr)=>arr.findIndex(x=>x.id===o.id)===i);
     if(vs.length)out[k]=vs;
   }
   return out;
