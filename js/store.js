@@ -3,7 +3,7 @@
 // Firestore keeps an offline copy in IndexedDB, so ticks made offline sync when the device is back online.
 // The security rules (firestore.rules) let only the owner's account read or write anything.
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,signOut as fbSignOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signOut as fbSignOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,setDoc,getDoc,collection,onSnapshot} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 import {firebaseConfig} from "./firebase-config.js";
 
@@ -12,6 +12,7 @@ let app,auth,db,user=null,unsub=null;
 export function initStore({onUser,onVideos,onLinks,onStatus}){
   app=initializeApp(firebaseConfig);
   auth=getAuth(app);
+  getRedirectResult(auth).catch(e=>{console.warn("sign-in",e);onStatus("error")});
   db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
   onAuthStateChanged(auth,async u=>{
     if(unsub){unsub();unsub=null}
@@ -31,8 +32,11 @@ export function initStore({onUser,onVideos,onLinks,onStatus}){
   });
 }
 
+// Pop-up sign-in by default. Add ?login=redirect to the address to sign in with a full-page redirect instead
+// (useful where pop-ups are blocked, e.g. some in-app browsers).
 export async function signIn(){
   const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
+  if(new URLSearchParams(location.search).get("login")==="redirect"){await signInWithRedirect(auth,p);return}
   try{await signInWithPopup(auth,p)}
   catch(e){
     // Some phones block pop-ups; fall back to a full-page redirect.

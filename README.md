@@ -55,7 +55,7 @@ It is the standalone version of the "Probability & Statistics watch list" page i
 
 Keyboard shortcuts in the video window: `←` `→` for previous and next, `Esc` to close. When the player has focus, YouTube's own shortcuts work: `k` play/pause, `f` fullscreen, `m` mute, `j`/`l` back/forward 10 s, `<` `>` speed.
 
-Add `?mute=1` to the address to start every video muted (handy in a library or when testing).
+Add `?mute=1` to the address to start every video muted (handy in a library or when testing), and `?login=redirect` to sign in with a full-page redirect instead of a pop-up.
 
 ## Money and notes
 
@@ -101,7 +101,7 @@ Video keys look like `pb5` (Probability Bites #5) or `np46` (NPTEL lesson 46).
 ## Security and privacy
 
 - **Only the owner's account can read or write data.** The Firestore rules allow access to `users/{uid}/…` only when the signed-in user's id is the owner's id. They also check the shape of every record: allowed fields, types, a note length limit and the video-key format. Anyone else who signs in is told that sync is private, and their ticks stay in their own browser.
-- **The Firebase config in `js/firebase-config.js` is public by design.** It only names the project. Access is enforced by Authentication and the rules. The API key is also restricted, in Google Cloud, to this site and `localhost`.
+- **The Firebase config in `js/firebase-config.js` is public by design.** It only names the project. Access is enforced by Authentication and the rules. The API key is also restricted, in Google Cloud, to this site, the Firebase sign-in domain and `http://localhost:5173`.
 - **The site sends a Content-Security-Policy.** It allows scripts only from this site, Firebase (`gstatic.com`, `apis.google.com`) and YouTube, and frames only from YouTube and the Firebase sign-in domain.
 - **No analytics or tracking.** Google Analytics was left off when the Firebase project was created. Videos use YouTube's privacy-enhanced mode.
 - **The code is public; your data isn't.** The repository is public so GitHub Pages can host it for free. The video list and code are visible to anyone. Your ticks, notes and links are only in your Firestore data.
@@ -168,7 +168,7 @@ These are the steps used to create project `prob-stats-watchlist`. You only need
    ```json
    {"artifact": "https://claude.ai/artifact/…", "folders": {"g1": "<Drive folder id>", "g2": "…"}}
    ```
-8. **Optional but recommended:** in Google Cloud → APIs & Services → Credentials, restrict the "Browser key" to HTTP referrers `https://<you>.github.io/*` and `http://localhost:*/*`.
+8. **Optional but recommended:** in Google Cloud → APIs & Services → Credentials, restrict the "Browser key" to HTTP referrers `https://<you>.github.io/*`, `https://<project>.firebaseapp.com/*` (the sign-in helper) and `http://localhost:5173/*` (the local dev server).
 
 ## Importing from the Claude watch list
 
@@ -196,7 +196,7 @@ Run `npm test` after any change. The tests catch missing YouTube ids, lengths an
 | Problem | What to do |
 |---|---|
 | "The owner of this video doesn't allow it to play on other sites" | That YouTube video has embedding turned off. Use **Open on YouTube**. |
-| Sign-in pop-up doesn't appear | Allow pop-ups for the site. On phones the app falls back to a full-page redirect. |
+| Sign-in pop-up doesn't appear | Allow pop-ups for the site, or open the app with `?login=redirect` to sign in with a full-page redirect. If the browser blocks pop-ups outright, the app switches to the redirect by itself. |
 | Status says "Sync is private to this app's owner" | You're signed in with an account that isn't the owner's. Sign out and use the owner's Google account. |
 | Status says "Couldn't sync" | Check your connection. Changes are kept and retried when the device is back online. |
 | A new version doesn't show | Hard reload (Ctrl+Shift+R, or Cmd+Shift+R on a Mac). GitHub Pages and the browser cache files for a few minutes. |
