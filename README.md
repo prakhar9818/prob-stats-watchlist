@@ -152,7 +152,7 @@ git add -A && git commit -m "Describe the change" && git push
 
 Pages publishes in about a minute. Because the files are plain modules, the browser may cache them, so do a hard reload to see a new version at once.
 
-If you change `firestore.rules`, paste it into **Firebase console → Firestore → Rules** and press Publish. The file in the repository is the reference copy.
+If you change `firestore.rules`, publish it in **Google Cloud console → Firestore → Security → New ruleset** (or Firebase console → Firestore → Rules). The file in the repository is the reference copy of what is live.
 
 ## Firebase setup (for a new copy)
 
@@ -163,11 +163,12 @@ These are the steps used to create project `prob-stats-watchlist`. You only need
 3. **Authentication → Settings → Authorized domains:** add your Pages domain (here `prakhar9818.github.io`). `localhost` is there by default.
 4. **Firestore:** create the `(default)` database in Native mode. Choose a region; this one uses `asia-south1` (Mumbai), and the region can't be changed later. Start with deny-all rules.
 5. **Register a web app** (Project settings → Your apps → Web). Copy its config into `js/firebase-config.js`.
-6. **Sign in once on the site.** Then copy your user id from Authentication → Users into `firestore.rules` (`OWNER_UID`) and publish the rules.
-7. **Optional:** create the document `users/{uid}/meta/links` with
-   ```json
-   {"artifact": "https://claude.ai/artifact/…", "folders": {"g1": "<Drive folder id>", "g2": "…"}}
+6. **Sign in once on the site.** Then copy your user id from Authentication → Users into `firestore.rules` (in `isOwner`) and publish the rules.
+7. **Optional:** save the private links shown in the video window. Open the app signed in as the owner, open the browser console and run
+   ```js
+   wl.setLinks({artifact: "https://claude.ai/artifact/…", folders: {g1: "<Drive folder id>", g2: "…"}})
    ```
+   This writes `users/{uid}/meta/links`, which only the owner can read.
 8. **Optional but recommended:** in Google Cloud → APIs & Services → Credentials, restrict the "Browser key" to HTTP referrers `https://<you>.github.io/*`, `https://<project>.firebaseapp.com/*` (the sign-in helper) and `http://localhost:5173/*` (the local dev server).
 
 ## Importing from the Claude watch list

@@ -318,7 +318,8 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)savePos(tru
 // ---------- import from the Claude watch list (run in the console: wl.import({...})) ----------
 window.wl={
   import(obj){const changed=importRecords(state,obj,keys);for(const k of changed){apply(k);save(k)}progress();return `${changed.length} videos imported`},
-  export(){return JSON.parse(JSON.stringify(state))}
+  export(){return JSON.parse(JSON.stringify(state))},
+  async setLinks(l){if(!store||!owner)throw new Error("Sign in with the owner's account first");links=await store.setLinks(l);if(vmKey)vmSync();const pa=$("planArtifact");if(pa&&links.artifact)pa.href=links.artifact;return links}
 };
 
 // ---------- start ----------

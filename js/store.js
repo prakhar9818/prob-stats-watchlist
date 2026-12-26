@@ -47,6 +47,15 @@ export async function signIn(){
 export const signOut=()=>fbSignOut(auth);
 export const currentUser=()=>user;
 
+// Owner-only: save the private links (Claude watch list, Drive notes folders) shown in the video window.
+export async function setLinks(l){
+  if(!user)throw new Error("not signed in");
+  const folders={};for(const [g,id] of Object.entries((l&&l.folders)||{}))if(/^g[1-7]$/.test(g)&&/^[\w-]{10,80}$/.test(id))folders[g]=id;
+  const rec={folders};if(l&&typeof l.artifact==="string"&&l.artifact.startsWith("https://claude.ai/"))rec.artifact=l.artifact;
+  await setDoc(doc(db,"users",user.uid,"meta","links"),rec);
+  return rec;
+}
+
 export async function pushVideo(k,rec){
   if(!user)throw new Error("not signed in");
   await setDoc(doc(db,"users",user.uid,"videos",k),rec,{merge:true});

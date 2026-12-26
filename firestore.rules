@@ -1,10 +1,10 @@
 rules_version = '2';
-// Reference copy of the rules published in Firebase console → Firestore → Rules.
+// Reference copy of the rules published in Google Cloud console → Firestore → Security (or Firebase console → Firestore → Rules).
 // Only the owner's account may read or write, and every video record must have the expected shape.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner(uid) {
-      return request.auth != null && request.auth.uid == uid && uid == "OWNER_UID";
+      return request.auth != null && request.auth.uid == uid && uid == "q0xMSPbGPDe7YUljQ9OVv5i03Z13";
     }
     function validVideo() {
       let d = request.resource.data;
