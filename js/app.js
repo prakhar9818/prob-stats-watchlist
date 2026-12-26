@@ -91,7 +91,7 @@ const renderDoc=k=>{
   const x=$("x-"+k),vl=$("vl-"+k);if(!x)return;
   x.textContent="";if(vl){vl.textContent="";vl.hidden=true}
   const vs=owner?(ndocs[k]||[]):[],ps=owner?nstate.v[k]:null;
-  if(ps&&!vs.length){const b=node("span","pst stale",ps.s==="blocked"?"can't open video":"paused · credits");b.title=ps.n||"";x.append(b)}
+  if(ps&&!vs.length){const b=node("span","pst stale",ps.s==="blocked"?(/copyright|recitation/i.test(ps.n||"")?"copyright filter":"can't open video"):"paused · credits");b.title=ps.n||"";x.append(b)}
   if(!vs.length)return;
   const top=vs[0];
   const a=node("a","doc");a.href=top.url;a.target="_blank";a.rel="noopener";
