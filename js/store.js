@@ -7,15 +7,17 @@ import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirec
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,setDoc,getDoc,collection,onSnapshot} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 import {firebaseConfig} from "./firebase-config.js";
 
-let app,auth,db,user=null,unsub=null;
+let app,auth,db,user=null,unsub=null,unsubDocs=null;
 
-export function initStore({onUser,onVideos,onLinks,onStatus}){
+export function initStore({onUser,onVideos,onLinks,onDocs,onStatus}){
   app=initializeApp(firebaseConfig);
   auth=getAuth(app);
   getRedirectResult(auth).catch(e=>{console.warn("sign-in",e);onStatus("error")});
   db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
   onAuthStateChanged(auth,async u=>{
     if(unsub){unsub();unsub=null}
+    if(unsubDocs){unsubDocs();unsubDocs=null}
+    if(onDocs)onDocs(null);
     user=u;
     if(!u){onUser(null,false);return}
     // Only the owner passes the security rules; anyone else is told and keeps using this device only.
@@ -25,6 +27,9 @@ export function initStore({onUser,onVideos,onLinks,onStatus}){
     onUser(u,owner);
     if(!owner)return;
     onStatus("connecting");
+    // The notes docs list. The security rules let only the owner's account read it, and no app can write it:
+    // the sync sheet's script fills it in. Anyone else's read is refused by the server.
+    if(onDocs)unsubDocs=onSnapshot(doc(db,"users",u.uid,"meta","docs"),s=>onDocs(s.exists()?s.data():null),()=>onDocs(null));
     unsub=onSnapshot(collection(db,"users",u.uid,"videos"),{includeMetadataChanges:true},snap=>{
       const changes=snap.docChanges().map(c=>({k:c.doc.id,v:c.doc.data()}));
       onVideos(changes,snap.metadata.fromCache,snap.metadata.hasPendingWrites);

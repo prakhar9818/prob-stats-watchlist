@@ -33,6 +33,7 @@ It is the standalone version of the "Probability & Statistics watch list" page i
 - **Ticks a video when it finishes.** This is on by default and can be turned off in the video window.
 - **Syncs live across devices.** Tick a video on your phone and it shows as ticked on your laptop within a second or two. It works offline too: changes are kept and sent when the device is back online.
 - **Syncs with the Claude watch list.** Ticks and notes made on the Claude page show up here, and the other way round, usually within two minutes.
+- **Opens your notes for each video (owner only).** A doc icon beside each video opens its newest Google Doc of notes; the small arrow lists every version. The video window has the same buttons. They appear only while you're signed in with the owner's account.
 - **Shows the syllabus for each video.** The units from your EMC 5103 syllabus tree that the video covers, with priority (P0–P3), scope and what to read, plus the official 2024 course outline for the topic group.
 - **Weights progress by watching time.** Progress is shown overall, per source and per group, plus "Next up".
 - **Lets you jot a note under each video.** Use it to record confusions with timestamps, for example.
@@ -86,6 +87,7 @@ Google Sheet "Prob & Stats watch list · sync"  ◄──►  Claude watch list 
 |---|---|---|
 | `users/{uid}/videos/{videoKey}` | `d` bool, `c` string (≤ 5000 chars), `u` ms timestamp, `pos` s, `dur` s | watched, note, last change, resume position, length |
 | `users/{uid}/meta/links` | `artifact`, `folders.{g1..g7}` | private links to the Claude watch list and the Drive notes folders |
+| `users/{uid}/meta/docs` | `j` JSON string `{videoKey: [[version, Google Doc id, made ms], …]}`, `u` ms | each video's notes docs, newest first; written only by the sync script |
 
 Video keys look like `pb5` (Probability Bites #5) or `np46` (NPTEL lesson 46).
 
@@ -110,6 +112,7 @@ Video keys look like `pb5` (Probability Bites #5) or `np46` (NPTEL lesson 46).
 - **The site sends a Content-Security-Policy.** It allows scripts only from this site, Firebase (`gstatic.com`, `apis.google.com`) and YouTube, and frames only from YouTube and the Firebase sign-in domain.
 - **No analytics or tracking.** Google Analytics was left off when the Firebase project was created. Videos use YouTube's privacy-enhanced mode.
 - **The code is public; your data isn't.** The repository is public so GitHub Pages can host it for free. The video list and code are visible to anyone. Your ticks, notes and links are only in your Firestore data.
+- **Notes docs are protected twice, on Google's servers.** First, the list of doc links lives in `users/{uid}/meta/docs`, which the Firestore rules let only the owner's account read; no app can write it (only the sync script, running as the owner, fills it in). A signed-out visitor or another Google account gets "permission denied" from the server, so the buttons never appear for them. Second, the docs themselves are private in Google Drive (shared with no one, no link sharing), so even a leaked link only shows Google's "You need access" page; editing needs the owner's account. The app keeps the list in memory only and drops it on sign-out.
 - **The sync sheet and its script are private to the owner.** The sheet isn't shared. The script runs only in the owner's Google account, with the permissions the owner granted once: this spreadsheet, outside requests, its own timer and Firestore. It talks to Firestore with the owner's Google sign-in, so the database rules don't apply to it, but Google Cloud only lets the project's owner do that.
 - **Never put passwords or private keys in this repository.** Nothing here needs one.
 
@@ -186,6 +189,7 @@ The Claude page can't reach Firestore, and this app can't reach the Claude page'
 | key | video | watched | note | updated (ms) | position (s) | length (s) |
 |---|---|---|---|---|---|---|
 
+- **Notes docs → app.** When the Claude page finds the notes docs in Drive, it writes each video's list to the sheet's **docs** tab (`key | [[version, doc id, made ms], …]`). The script checks every entry (known video key, well-formed doc id) and copies the list to `users/{uid}/meta/docs` whenever it changes.
 - **Claude page ⇄ sheet.** The Claude page reads the sheet with the owner's Google Sheets connector when it opens, every minute while it's visible, and about 2.5 s after any change. It writes only *watched*, *note* and *updated*.
 - **Sheet ⇄ app.** A Google Apps Script bound to the sheet (`bridge/Code.gs`, project "Watch list sync") runs every minute as the owner. It asks Firestore only for records changed in the last few minutes (about one read when nothing changed), reads everything every 6 hours, and copies each row whichever way is newer. From the sheet it writes only *watched*, *note* and *updated*, so the app's saved position is kept.
 - **Conflicts:** for each video the newer *updated* time wins, the same rule the app and the page use on their own.

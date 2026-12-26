@@ -1,7 +1,7 @@
 // Unit tests for the pure logic. Run with: npm test  (Node 18+, no dependencies)
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildCatalog,toSec,fmtClock,timeOf,pct,pct1,step,resumeAt,mergeRemote,toRecord,importRecords} from "../js/logic.js";
+import {buildCatalog,toSec,fmtClock,timeOf,pct,pct1,step,resumeAt,mergeRemote,toRecord,importRecords,parseDocs} from "../js/logic.js";
 import {SYL,VSYL,GOFF} from "../js/data.js";
 
 const {parts,all,byKey}=buildCatalog();
@@ -80,4 +80,17 @@ test("import keeps the newer side and ignores unknown keys",()=>{
   const changed=importRecords(state,{pb0:{d:true,c:"hi",u:100},pb1:{d:true,u:400},zz9:{d:true,u:1}},new Set(all.map(i=>i.k)));
   assert.deepEqual(changed,["pb0"]);
   assert.equal(state.pb0.c,"hi");assert.equal(state.pb1.d,false);assert.ok(!state.zz9);
+});
+
+test("notes docs list: only known keys and well-formed ids, newest first",()=>{
+  const keys=new Set(all.map(i=>i.k));
+  const id="1xppj__fjQXJo8pz8YdGwFV4Os5CrMDJ9Q4qrg-qTtJw";
+  const j=JSON.stringify({pb13:[[1,id,5],[2,id,9],[3,"bad id",1],["x",id,1]],evil:[[1,id,1]],pb0:"nope",pb1:[]});
+  const d=parseDocs(j,keys);
+  assert.deepEqual(Object.keys(d),["pb13"]);
+  assert.deepEqual(d.pb13.map(o=>o.v),[2,1]);
+  assert.equal(d.pb13[0].url,"https://docs.google.com/document/d/"+id+"/edit");
+  assert.deepEqual(parseDocs("not json",keys),{});
+  assert.deepEqual(parseDocs(null,keys),{});
+  assert.deepEqual(parseDocs("[1,2]",keys),{});
 });

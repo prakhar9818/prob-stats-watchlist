@@ -2,7 +2,7 @@
 // Works signed out (saved in this browser). Signed in with the owner's Google account, every tick, note and
 // playback position syncs through Firestore to every device, live.
 import {SYL,VSYL,GOFF} from "./data.js";
-import {buildCatalog,fmtM,fmtClock,timeOf,pct,pct1,step,resumeAt,mergeRemote,toRecord,importRecords} from "./logic.js";
+import {buildCatalog,fmtM,fmtClock,timeOf,pct,pct1,step,resumeAt,mergeRemote,toRecord,importRecords,parseDocs} from "./logic.js";
 import * as P from "./player.js";
 
 const $=id=>document.getElementById(id);
@@ -36,7 +36,7 @@ const meta=p=>{
   const share=Math.round(100*p.items.reduce((s,i)=>s+i.sec,0)/all.reduce((s,i)=>s+i.sec,0));
   return `<span class="pfix"><span class="pd">${esc(p.d)}</span><i>·</i><span class="share" title="This group's fixed share of all watching time">${share}% of total</span></span><i class="sep">·</i><span class="pstat" id="ps-${p.id}"></span>`;
 };
-const row=it=>`<li class="row" id="r-${it.k}"><label class="ck"><input type="checkbox" id="c-${it.k}" data-k="${it.k}" aria-label="Watched: ${esc(it.t)}"></label><div class="top"><span class="n">${it.n}</span><button class="t" type="button" data-open="${it.k}" aria-haspopup="dialog">${esc(it.t)}</button>${it.len?`<span class="meta">${esc(it.len)}</span>`:""}${it.o?`<span class="opt">optional</span>`:""}<span class="dx" id="x-${it.k}"></span></div><textarea id="m-${it.k}" data-k="${it.k}" rows="1" placeholder="Note…" aria-label="Note for ${esc(it.t)}"></textarea></li>`;
+const row=it=>`<li class="row" id="r-${it.k}"><label class="ck"><input type="checkbox" id="c-${it.k}" data-k="${it.k}" aria-label="Watched: ${esc(it.t)}"></label><div class="top"><span class="n">${it.n}</span><button class="t" type="button" data-open="${it.k}" aria-haspopup="dialog">${esc(it.t)}</button>${it.len?`<span class="meta">${esc(it.len)}</span>`:""}${it.o?`<span class="opt">optional</span>`:""}<span class="dx" id="x-${it.k}"></span></div><div class="vers" id="vl-${it.k}" hidden></div><textarea id="m-${it.k}" data-k="${it.k}" rows="1" placeholder="Note…" aria-label="Note for ${esc(it.t)}"></textarea></li>`;
 
 const FK="pswl-app-fold-v1";
 let fold=null;
@@ -83,6 +83,38 @@ const apply=k=>{
   if(document.activeElement!==m){m.value=s.c||"";grow(m)}
   if(vmKey===k)vmSync();
 };
+// The doc icon beside a video opens its newest notes; the arrow lists every version. Owner only.
+const DOC_SVG='<svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path d="M4 1.8h5.2L12.5 5v9.2H4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 2v3.3h3.3M6 8.3h4.5M6 10.8h4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
+const CARET_SVG='<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const fmtWhen=t=>{try{return new Date(t).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}catch(e){return ""}};
+const renderDoc=k=>{
+  const x=$("x-"+k),vl=$("vl-"+k);if(!x)return;
+  x.textContent="";if(vl){vl.textContent="";vl.hidden=true}
+  const vs=owner?(ndocs[k]||[]):[];
+  if(!vs.length)return;
+  const top=vs[0];
+  const a=node("a","doc");a.href=top.url;a.target="_blank";a.rel="noopener";
+  a.title=`Open notes, version ${top.v}`;a.setAttribute("aria-label",a.title);
+  a.innerHTML=DOC_SVG;a.append(node("small",null,"v"+top.v));x.append(a);
+  if(vs.length<2)return;
+  const open=vOpen.has(k);
+  const b=node("button","vbtn");b.type="button";b.dataset.vk=k;
+  b.title=`All ${vs.length} versions`;b.setAttribute("aria-label",b.title);
+  b.setAttribute("aria-expanded",String(open));b.setAttribute("aria-controls","vl-"+k);
+  b.innerHTML=CARET_SVG;x.append(b);
+  if(vl&&open){
+    for(const o of vs){
+      const c=node("a","vchip"+(o===top?" cur":""));c.href=o.url;c.target="_blank";c.rel="noopener";
+      c.setAttribute("aria-label",`Open notes, version ${o.v}`+(o.t?`, made ${fmtWhen(o.t)}`:""));
+      c.append(node("b",null,"v"+o.v));if(o.t)c.append(node("span",null,fmtWhen(o.t)));vl.append(c);
+    }
+    vl.hidden=false;
+  }
+};
+document.addEventListener("click",e=>{
+  const b=e.target.closest?.(".vbtn[data-vk]");if(!b)return;
+  const k=b.dataset.vk;if(vOpen.has(k))vOpen.delete(k);else vOpen.add(k);renderDoc(k);
+});
 const filterEmpty=()=>{
   const f=document.body.dataset.f;
   for(const p of parts){
@@ -124,6 +156,8 @@ const status=s=>{$("status").dataset.s=s;$("statusText").textContent=ST[s]};
 
 // ---------- saving ----------
 let store=null,owner=false,links=null;
+// Notes docs: {key: [{v, id, t, url}]}, newest first. Held in memory only, filled while the owner is signed in, emptied on sign-out.
+let ndocs={};const vOpen=new Set();
 const busy={},again={},timers={};
 const anyBusy=()=>Object.values(busy).some(Boolean);
 const push=k=>{
@@ -259,10 +293,15 @@ const vmSync=()=>{
   for(const [id,dir] of [["vm-prev",-1],["vm-next",1]]){const o=vmStep(k,dir),b=$(id);b.disabled=!o;b.querySelector("span").textContent=o?`#${o.n} · ${o.t}`:(dir<0?"Start of the list":"End of the list")}
   const box=$("vm-docs");box.textContent="";
   const f=links&&links.folders&&links.folders[it.g];
+  const vs=owner?(ndocs[k]||[]):[];
+  if(vs.length){
+    const a=node("a","btn sm on");a.href=vs[0].url;a.target="_blank";a.rel="noopener";a.innerHTML=DOC_SVG;a.append(`Open notes (v${vs[0].v})`);box.append(a);
+    for(const o of vs.slice(1)){const c=node("a","btn sm");c.href=o.url;c.target="_blank";c.rel="noopener";c.append(`v${o.v}`+(o.t?` · ${fmtWhen(o.t)}`:""));c.setAttribute("aria-label",`Open notes, version ${o.v}`);box.append(c)}
+  }
   if(f&&/^[\w-]+$/.test(f)){const a=node("a","btn sm");a.href="https://drive.google.com/drive/folders/"+f;a.target="_blank";a.rel="noopener";a.innerHTML=EXT_SVG;a.append("Open this group's notes in Drive");box.append(a)}
   if(links&&typeof links.artifact==="string"&&links.artifact.startsWith("https://claude.ai/")){const a=node("a","btn sm");a.href=links.artifact;a.target="_blank";a.rel="noopener";a.innerHTML=EXT_SVG;a.append("Make notes in the Claude watch list");box.append(a)}
-  if(!box.children.length)box.append(node("span","none",owner?"No notes links saved yet.":"Sign in to see your notes folder in Google Drive."));
-  box.append(node("p","vmfine","Notes are made by your Claude watch list, which confirms the cost first. This app never spends money."));
+  if(!box.children.length)box.append(node("span","none",owner?"No notes links saved yet.":"Sign in with the owner's account to open the notes."));
+  box.append(node("p","vmfine","Notes are made by your Claude watch list, which confirms the cost first. This app never spends money. The docs are private in your Google Drive: only your Google account can open or edit them."));
 };
 const vmShow=k=>{
   const it=byKey[k];if(!it)return;
@@ -329,7 +368,8 @@ progress();status("local");renderAcct(null);
   try{store=await import("./store.js")}catch(e){console.warn("sync unavailable",e);store=null;renderAcct(null);return}
   let first=true;
   store.initStore({
-    onUser:(u,isOwner)=>{owner=!!(u&&isOwner);renderAcct(u);if(!u){links=null;status("local")}else if(!owner)status("guest");if(vmKey)vmSync()},
+    onUser:(u,isOwner)=>{owner=!!(u&&isOwner);renderAcct(u);if(!u){links=null;status("local")}else if(!owner)status("guest");if(!owner){ndocs={};vOpen.clear()}for(const it of all)renderDoc(it.k);if(vmKey)vmSync()},
+    onDocs:d=>{ndocs=d&&typeof d.j==="string"?parseDocs(d.j,keys):{};for(const it of all)renderDoc(it.k);if(vmKey)vmSync()},
     onLinks:l=>{links=l;const pa=$("planArtifact");if(pa&&l&&typeof l.artifact==="string"&&l.artifact.startsWith("https://claude.ai/"))pa.href=l.artifact;if(vmKey)vmSync()},
     onStatus:s=>status(s),
     onVideos:(changes,fromCache,pending)=>{

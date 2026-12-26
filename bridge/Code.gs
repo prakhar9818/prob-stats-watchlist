@@ -7,6 +7,9 @@
  *   A key | B video | C watched | D note | E updated (ms) | F position (s) | G length (s)
  * For each row the side with the newer "updated" value wins, the same rule the app and the page use.
  *
+ * It also copies the "docs" tab (each video's notes docs, written by the Claude page) to
+ * users/{uid}/meta/docs, which the database rules let only the owner's account read and no app write.
+ *
  * Cost: none. Apps Script is free, and Firestore calls are billed to the Firebase project, which is on
  * the free Spark plan with no billing account. Each run reads only the records changed in the last
  * few minutes (about 1 Firestore read when nothing changed), plus a full read every 6 hours.
@@ -79,6 +82,33 @@ function writeFirestore_(k, s, exists) {
   call_(VIDEOS + '/' + k + '?' + mask, { method: 'patch', contentType: 'application/json', payload: JSON.stringify({ fields }) });
 }
 
+// The "docs" tab: A key | B JSON list of [version, Google Doc id, made (ms)], newest first.
+// Only well-formed entries pass, and Firestore is written only when the list changed (or on the 6-hourly full run).
+function syncDocs_(props, force) {
+  const sh = SpreadsheetApp.getActive().getSheetByName('docs');
+  if (!sh || sh.getLastRow() < 2) return 0;
+  const out = {};
+  sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(r => {
+    const k = String(r[0]);
+    if (!KEY_RE.test(k) || !r[1]) return;
+    let L;
+    try { L = JSON.parse(String(r[1])); } catch (e) { return; }
+    if (!Array.isArray(L)) return;
+    L = L.filter(x => Array.isArray(x) && Number.isInteger(x[0]) && x[0] > 0 && x[0] < 1000 &&
+      typeof x[1] === 'string' && /^[\w-]{20,100}$/.test(x[1]) && Number.isFinite(x[2])).slice(0, 30)
+      .map(x => [x[0], x[1], Math.floor(x[2])]);
+    if (L.length) out[k] = L;
+  });
+  const j = JSON.stringify(out);
+  const hash = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, j));
+  if (!force && hash === props.getProperty('docsHash')) return 0;
+  const fields = { j: { stringValue: j }, u: { integerValue: String(Date.now()) } };
+  call_(DOCS + '/users/' + OWNER_UID + '/meta/docs?updateMask.fieldPaths=j&updateMask.fieldPaths=u',
+    { method: 'patch', contentType: 'application/json', payload: JSON.stringify({ fields }) });
+  props.setProperty('docsHash', hash);
+  return 1;
+}
+
 // Notes are written as text: the leading apostrophe stops Sheets reading "=..." as a formula or "12" as a number.
 const noteCell_ = c => c ? "'" + c : '';
 
@@ -95,8 +125,9 @@ function sync() {
     let fsU = JSON.parse(props.getProperty('fsU') || 'null');
     let cursor = Number(props.getProperty('cursor') || 0);
     const lastFull = Number(props.getProperty('lastFull') || 0);
-    let fresh;
+    let fresh, full = false;
     if (!fsU || now - lastFull > FULL_EVERY_MS) {
+      full = true;
       fresh = listAll_();
       fsU = {};
       Object.keys(fresh).forEach(k => { fsU[k] = fresh[k].u; });
@@ -126,8 +157,9 @@ function sync() {
         toApp++;
       }
     });
+    const docsSent = syncDocs_(props, full);
     props.setProperties({ fsU: JSON.stringify(fsU), cursor: String(cursor),
-      lastSync: new Date(now).toISOString() + ' · to sheet ' + toSheet + ' · to app ' + toApp, lastError: '' });
+      lastSync: new Date(now).toISOString() + ' · to sheet ' + toSheet + ' · to app ' + toApp + (docsSent ? ' · notes list sent' : ''), lastError: '' });
   } catch (e) {
     props.setProperty('lastError', new Date().toISOString() + ' ' + e.message);
     if (!e.transient) throw e; // a lasting problem (for example lost permission) shows up in the script's Executions list

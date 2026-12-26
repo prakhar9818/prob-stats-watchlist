@@ -63,3 +63,19 @@ export function importRecords(state,incoming,validKeys){
   }
   return changed;
 }
+
+// The notes docs list from users/{uid}/meta/docs (field j): {key: [[version, Google Doc id, made ms], ...]}.
+// Keeps only known video keys and well-formed doc ids; newest version first. Returns {key: [{v, id, t, url}]}.
+export function parseDocs(j,validKeys){
+  let o;try{o=JSON.parse(typeof j==="string"?j:"")}catch(e){return {}}
+  if(!o||typeof o!=="object"||Array.isArray(o))return {};
+  const out={};
+  for(const [k,L] of Object.entries(o)){
+    if(!validKeys.has(k)||!Array.isArray(L))continue;
+    const vs=L.filter(x=>Array.isArray(x)&&Number.isInteger(x[0])&&x[0]>0&&typeof x[1]==="string"&&/^[\w-]{20,100}$/.test(x[1]))
+      .map(x=>({v:x[0],id:x[1],t:Number.isFinite(x[2])?x[2]:0,url:"https://docs.google.com/document/d/"+x[1]+"/edit"}))
+      .sort((a,b)=>b.v-a.v||b.t-a.t);
+    if(vs.length)out[k]=vs;
+  }
+  return out;
+}
