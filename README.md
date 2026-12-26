@@ -4,7 +4,7 @@ A web app for working through the 109 Probability and Statistics lectures of IIT
 
 **Live app:** https://prakhar9818.github.io/prob-stats-watchlist/
 
-It is the standalone version of the "Probability & Statistics watch list" page in Claude. That page keeps working. It is still where notes are made automatically, and the two keep separate data (see [Importing from the Claude watch list](#importing-from-the-claude-watch-list)).
+It is the standalone version of the "Probability & Statistics watch list" page in Claude. That page keeps working and is still where notes are made automatically. Ticks and notes pass between the two through a Google Sheet, usually within two minutes (see [Sync with the Claude watch list](#sync-with-the-claude-watch-list)).
 
 ---
 
@@ -19,7 +19,7 @@ It is the standalone version of the "Probability & Statistics watch list" page i
 - [Tests](#tests)
 - [Deploy](#deploy)
 - [Firebase setup (for a new copy)](#firebase-setup-for-a-new-copy)
-- [Importing from the Claude watch list](#importing-from-the-claude-watch-list)
+- [Sync with the Claude watch list](#sync-with-the-claude-watch-list)
 - [Changing the video list](#changing-the-video-list)
 - [Troubleshooting](#troubleshooting)
 - [Project structure](#project-structure)
@@ -32,6 +32,7 @@ It is the standalone version of the "Probability & Statistics watch list" page i
 - **Picks up where you stopped.** The app saves your position every 15 seconds while a video plays, and again whenever you pause, close the video or switch videos. On another device, the same video resumes from that spot, and a "Start over" link is offered.
 - **Ticks a video when it finishes.** This is on by default and can be turned off in the video window.
 - **Syncs live across devices.** Tick a video on your phone and it shows as ticked on your laptop within a second or two. It works offline too: changes are kept and sent when the device is back online.
+- **Syncs with the Claude watch list.** Ticks and notes made on the Claude page show up here, and the other way round, usually within two minutes.
 - **Shows the syllabus for each video.** The units from your EMC 5103 syllabus tree that the video covers, with priority (P0–P3), scope and what to read, plus the official 2024 course outline for the topic group.
 - **Weights progress by watching time.** Progress is shown overall, per source and per group, plus "Next up".
 - **Lets you jot a note under each video.** Use it to record confusions with timestamps, for example.
@@ -73,6 +74,10 @@ Browser (GitHub Pages, static files)
  ├─ YouTube IFrame Player API              in-app player (youtube-nocookie.com)
  ├─ Firebase Authentication                Sign in with Google (pop-up, redirect fallback on phones)
  └─ Cloud Firestore (asia-south1, Mumbai)  real-time sync + offline cache (IndexedDB)
+        ▲
+        │  every minute: Apps Script in the sync sheet (bridge/Code.gs)
+        ▼
+Google Sheet "Prob & Stats watch list · sync"  ◄──►  Claude watch list page (Google Sheets connector)
 ```
 
 **Data model** (Firestore):
@@ -105,6 +110,7 @@ Video keys look like `pb5` (Probability Bites #5) or `np46` (NPTEL lesson 46).
 - **The site sends a Content-Security-Policy.** It allows scripts only from this site, Firebase (`gstatic.com`, `apis.google.com`) and YouTube, and frames only from YouTube and the Firebase sign-in domain.
 - **No analytics or tracking.** Google Analytics was left off when the Firebase project was created. Videos use YouTube's privacy-enhanced mode.
 - **The code is public; your data isn't.** The repository is public so GitHub Pages can host it for free. The video list and code are visible to anyone. Your ticks, notes and links are only in your Firestore data.
+- **The sync sheet and its script are private to the owner.** The sheet isn't shared. The script runs only in the owner's Google account, with the permissions the owner granted once: this spreadsheet, outside requests, its own timer and Firestore. It talks to Firestore with the owner's Google sign-in, so the database rules don't apply to it, but Google Cloud only lets the project's owner do that.
 - **Never put passwords or private keys in this repository.** Nothing here needs one.
 
 ## Run it locally
@@ -173,9 +179,29 @@ These are the steps used to create project `prob-stats-watchlist`. You only need
    This writes `users/{uid}/meta/links`, which only the owner can read.
 8. **Optional but recommended:** in Google Cloud → APIs & Services → Credentials, restrict the "Browser key" to HTTP referrers `https://<you>.github.io/*`, `https://<project>.firebaseapp.com/*` (the sign-in helper) and `http://localhost:5173/*` (the local dev server).
 
-## Importing from the Claude watch list
+## Sync with the Claude watch list
 
-The Claude page and this app keep separate data. The owner's ticks and notes from the Claude page were imported when the app was set up. To import again, open the app signed in, open the browser console (F12) and run:
+The Claude page can't reach Firestore, and this app can't reach the Claude page's storage, so a Google Sheet in the owner's Drive sits between them: **Prob & Stats watch list · sync**, in the watch-list folder. It has one row per video:
+
+| key | video | watched | note | updated (ms) | position (s) | length (s) |
+|---|---|---|---|---|---|---|
+
+- **Claude page ⇄ sheet.** The Claude page reads the sheet with the owner's Google Sheets connector when it opens, every minute while it's visible, and about 2.5 s after any change. It writes only *watched*, *note* and *updated*.
+- **Sheet ⇄ app.** A Google Apps Script bound to the sheet (`bridge/Code.gs`, project "Watch list sync") runs every minute as the owner. It asks Firestore only for records changed in the last few minutes (about one read when nothing changed), reads everything every 6 hours, and copies each row whichever way is newer. From the sheet it writes only *watched*, *note* and *updated*, so the app's saved position is kept.
+- **Conflicts:** for each video the newer *updated* time wins, the same rule the app and the page use on their own.
+- **Notes** are stored in the sheet as text (the note column is formatted as plain text and each note is written with a leading apostrophe), so a note like `=x` or `12` stays as typed.
+- **Cost:** none. Apps Script is free, the connector calls are free, and Firestore stays within the free Spark quota with no billing account.
+- **Limits:** a run takes about 2 seconds, so the script uses roughly 50 of the 90 minutes a day that Google gives timed scripts on a personal account. If that ever ran out, the sync would pause until the next day and catch up then; nothing is lost, because each side keeps its own copy.
+
+**Leave the sheet alone.** Renaming the tab, moving rows or deleting the key column breaks the sync. Editing a cell by hand works only if you also put a newer time in *updated*.
+
+**Checking or stopping the bridge:** open the sheet → Extensions → Apps Script. Run `status` to see the last run (View → Logs), `stop` to turn the sync off, and `setup` to turn it on again. Executions lists every run and any error.
+
+**Setting it up again** (for a new copy): make the sheet with the header row above and one row per video key, format column D as plain text, then Extensions → Apps Script, paste `bridge/Code.gs` and `bridge/appsscript.json` (turn on "Show appsscript.json" in Project Settings), change `PROJECT` and `OWNER_UID` if needed, and run `setup` once. Google asks for permission for this spreadsheet, outside requests, triggers and Firestore. Then set `SHEET_ID` in the Claude page.
+
+### Importing by hand
+
+Before the sheet existed, the owner's ticks and notes from the Claude page were imported once. To import again by hand, open the app signed in, open the browser console (F12) and run:
 
 ```js
 wl.import({ "pb0": {"d": true, "c": "note text", "u": 1798160000000}, "pb1": {"d": true, "c": "", "u": 1798160000000} })
@@ -217,6 +243,8 @@ js/logic.js           pure logic (unit-tested)
 js/data.js            videos, groups, syllabus mapping
 js/firebase-config.js Firebase web config
 firestore.rules       security rules (reference copy)
+bridge/Code.gs        Apps Script that syncs the sheet and Firestore (reference copy)
+bridge/appsscript.json  its manifest (time zone, permissions)
 tests/logic.test.js   unit tests (node:test)
 package.json          npm run dev / npm test
 .nojekyll             serve files as-is on GitHub Pages
