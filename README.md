@@ -135,6 +135,8 @@ The unit tests in `tests/logic.test.js` check that:
 
 ### Production check (done before each release)
 
+Last run on 26 Dec 2026 against the live site, with videos muted. Everything passed: Google sign-in, owner-only sync, a tick in one tab appearing in another, play inside the app with YouTube's fullscreen control present, resume at the saved second, Next/Previous/Esc, and anonymous reads and writes refused (HTTP 403).
+
 1. Open the live URL with `?mute=1`. Check that the list, progress and "Next up" show.
 2. Sign in with Google and confirm the status says "Synced to your account".
 3. Tick a video in one tab. It ticks in a second tab within a couple of seconds.
