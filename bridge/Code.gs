@@ -7,8 +7,8 @@
  *   A key | B video | C watched | D note | E updated (ms) | F position (s) | G length (s)
  * For each row the side with the newer "updated" value wins, the same rule the app and the page use.
  *
- * It also copies the "docs" tab (each video's notes docs, written by the Claude page) to
- * users/{uid}/meta/docs, which the database rules let only the owner's account read and no app write.
+ * It also copies the "docs" tab (each video's notes docs and processing state, written by the Claude page)
+ * to users/{uid}/meta/docs, which the database rules let only the owner's account read and no app write.
  *
  * Cost: none. Apps Script is free, and Firestore calls are billed to the Firebase project, which is on
  * the free Spark plan with no billing account. Each run reads only the records changed in the last
@@ -82,15 +82,28 @@ function writeFirestore_(k, s, exists) {
   call_(VIDEOS + '/' + k + '?' + mask, { method: 'patch', contentType: 'application/json', payload: JSON.stringify({ fields }) });
 }
 
-// The "docs" tab: A key | B JSON list of [version, Google Doc id, made (ms)], newest first.
-// Only well-formed entries pass, and Firestore is written only when the list changed (or on the 6-hourly full run).
+// The "docs" tab: A key | B JSON list of [version, Google Doc id, made (ms)], newest first
+// | C processing state {s: "paused"|"blocked", n: note, at}; the row "_gemini" has the credit state {s: "ok"|"nocredit"} in C.
+// Only well-formed entries pass, and Firestore is written only when something changed (or on the 6-hourly full run).
 function syncDocs_(props, force) {
   const sh = SpreadsheetApp.getActive().getSheetByName('docs');
   if (!sh || sh.getLastRow() < 2) return 0;
-  const out = {};
-  sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(r => {
+  const out = {}, st = { v: {}, g: null };
+  const width = Math.min(3, sh.getLastColumn());
+  const state_ = (cell, allowed) => {
+    try {
+      const o = JSON.parse(String(cell || ''));
+      if (!o || allowed.indexOf(o.s) < 0) return null;
+      return { s: o.s, n: String(o.n || '').slice(0, 160), at: String(o.at || '').slice(0, 40) };
+    } catch (e) { return null; }
+  };
+  sh.getRange(2, 1, sh.getLastRow() - 1, width).getValues().forEach(r => {
     const k = String(r[0]);
-    if (!KEY_RE.test(k) || !r[1]) return;
+    if (k === '_gemini') { st.g = state_(r[2], ['ok', 'nocredit']); return; }
+    if (!KEY_RE.test(k)) return;
+    const vs = state_(r[2], ['paused', 'blocked']);
+    if (vs) st.v[k] = vs;
+    if (!r[1]) return;
     let L;
     try { L = JSON.parse(String(r[1])); } catch (e) { return; }
     if (!Array.isArray(L)) return;
@@ -99,11 +112,11 @@ function syncDocs_(props, force) {
       .map(x => [x[0], x[1], Math.floor(x[2])]);
     if (L.length) out[k] = L;
   });
-  const j = JSON.stringify(out);
-  const hash = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, j));
+  const j = JSON.stringify(out), s = JSON.stringify(st);
+  const hash = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, j + '\n' + s));
   if (!force && hash === props.getProperty('docsHash')) return 0;
-  const fields = { j: { stringValue: j }, u: { integerValue: String(Date.now()) } };
-  call_(DOCS + '/users/' + OWNER_UID + '/meta/docs?updateMask.fieldPaths=j&updateMask.fieldPaths=u',
+  const fields = { j: { stringValue: j }, s: { stringValue: s }, u: { integerValue: String(Date.now()) } };
+  call_(DOCS + '/users/' + OWNER_UID + '/meta/docs?updateMask.fieldPaths=j&updateMask.fieldPaths=s&updateMask.fieldPaths=u',
     { method: 'patch', contentType: 'application/json', payload: JSON.stringify({ fields }) });
   props.setProperty('docsHash', hash);
   return 1;

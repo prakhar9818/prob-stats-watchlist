@@ -1,7 +1,7 @@
 // Unit tests for the pure logic. Run with: npm test  (Node 18+, no dependencies)
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildCatalog,toSec,fmtClock,timeOf,pct,pct1,step,resumeAt,mergeRemote,toRecord,importRecords,parseDocs} from "../js/logic.js";
+import {buildCatalog,toSec,fmtClock,timeOf,pct,pct1,step,resumeAt,mergeRemote,toRecord,importRecords,parseDocs,parseStates} from "../js/logic.js";
 import {SYL,VSYL,GOFF} from "../js/data.js";
 
 const {parts,all,byKey}=buildCatalog();
@@ -94,4 +94,13 @@ test("notes docs list: only known keys and well-formed ids, newest first",()=>{
   assert.deepEqual(parseDocs("not json",keys),{});
   assert.deepEqual(parseDocs(null,keys),{});
   assert.deepEqual(parseDocs("[1,2]",keys),{});
+});
+
+test("processing states: only paused/blocked videos and ok/nocredit credits pass",()=>{
+  const keys=new Set(all.map(i=>i.k));
+  const st=parseStates(JSON.stringify({v:{pb46:{s:"paused",n:"credits",at:"2026"},pb3:{s:"blocked",n:"private"},pb5:{s:"weird"},evil:{s:"paused"}},g:{s:"nocredit",at:"x"}}),keys);
+  assert.deepEqual(Object.keys(st.v).sort(),["pb3","pb46"]);
+  assert.equal(st.g.s,"nocredit");
+  assert.deepEqual(parseStates("bad",keys),{v:{},g:null});
+  assert.equal(parseStates(JSON.stringify({v:{},g:{s:"hacked"}}),keys).g,null);
 });

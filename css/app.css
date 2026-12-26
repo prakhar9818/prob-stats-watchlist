@@ -36,3 +36,5 @@
 .vmkeys kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
 @media(max-width:600px){.vmkeys{display:none}}
 #vm-t:focus{outline:none}
+.vmwarn{flex-basis:100%;margin:6px 0 0;padding:9px 12px;border:1px solid #6b4a43;border-radius:10px;color:#e3b8b0;font-size:13px;line-height:1.45}
+.vmwarn a{color:var(--acc);font-weight:600}

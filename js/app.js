@@ -2,7 +2,7 @@
 // Works signed out (saved in this browser). Signed in with the owner's Google account, every tick, note and
 // playback position syncs through Firestore to every device, live.
 import {SYL,VSYL,GOFF} from "./data.js";
-import {buildCatalog,fmtM,fmtClock,timeOf,pct,pct1,step,resumeAt,mergeRemote,toRecord,importRecords,parseDocs} from "./logic.js";
+import {buildCatalog,fmtM,fmtClock,timeOf,pct,pct1,step,resumeAt,mergeRemote,toRecord,importRecords,parseDocs,parseStates} from "./logic.js";
 import * as P from "./player.js";
 
 const $=id=>document.getElementById(id);
@@ -90,7 +90,8 @@ const fmtWhen=t=>{try{return new Date(t).toLocaleString("en-IN",{day:"numeric",m
 const renderDoc=k=>{
   const x=$("x-"+k),vl=$("vl-"+k);if(!x)return;
   x.textContent="";if(vl){vl.textContent="";vl.hidden=true}
-  const vs=owner?(ndocs[k]||[]):[];
+  const vs=owner?(ndocs[k]||[]):[],ps=owner?nstate.v[k]:null;
+  if(ps&&!vs.length){const b=node("span","pst stale",ps.s==="blocked"?"can't open video":"paused · credits");b.title=ps.n||"";x.append(b)}
   if(!vs.length)return;
   const top=vs[0];
   const a=node("a","doc");a.href=top.url;a.target="_blank";a.rel="noopener";
@@ -157,7 +158,8 @@ const status=s=>{$("status").dataset.s=s;$("statusText").textContent=ST[s]};
 // ---------- saving ----------
 let store=null,owner=false,links=null;
 // Notes docs: {key: [{v, id, t, url}]}, newest first. Held in memory only, filled while the owner is signed in, emptied on sign-out.
-let ndocs={};const vOpen=new Set();
+let ndocs={},nstate={v:{},g:null};const vOpen=new Set();
+const BILLING_URL="https://aistudio.google.com/billing";
 const busy={},again={},timers={};
 const anyBusy=()=>Object.values(busy).some(Boolean);
 const push=k=>{
@@ -299,8 +301,13 @@ const vmSync=()=>{
     for(const o of vs.slice(1)){const c=node("a","btn sm");c.href=o.url;c.target="_blank";c.rel="noopener";c.append(`v${o.v}`+(o.t?` · ${fmtWhen(o.t)}`:""));c.setAttribute("aria-label",`Open notes, version ${o.v}`);box.append(c)}
   }
   if(f&&/^[\w-]+$/.test(f)){const a=node("a","btn sm");a.href="https://drive.google.com/drive/folders/"+f;a.target="_blank";a.rel="noopener";a.innerHTML=EXT_SVG;a.append("Open this group's notes in Drive");box.append(a)}
-  if(links&&typeof links.artifact==="string"&&links.artifact.startsWith("https://claude.ai/")){const a=node("a","btn sm");a.href=links.artifact;a.target="_blank";a.rel="noopener";a.innerHTML=EXT_SVG;a.append("Make notes in the Claude watch list");box.append(a)}
+  const ps=owner?nstate.v[k]:null,blocked=ps&&ps.s==="blocked";
+  if(links&&!blocked&&typeof links.artifact==="string"&&links.artifact.startsWith("https://claude.ai/")){const a=node("a","btn sm");a.href=links.artifact;a.target="_blank";a.rel="noopener";a.innerHTML=EXT_SVG;a.append("Make notes in the Claude watch list");box.append(a)}
   if(!box.children.length)box.append(node("span","none",owner?"No notes links saved yet.":"Sign in with the owner's account to open the notes."));
+  if(blocked)box.append(node("p","vmwarn",`Gemini can't use this video${ps.n?": "+ps.n:""}. Notes can't be made for it.`));
+  else if((ps&&ps.s==="paused"&&!vs.length)||(owner&&nstate.g&&nstate.g.s==="nocredit")){
+    const p=node("p","vmwarn",ps&&ps.s==="paused"&&!vs.length?"Notes for this video are paused because Gemini's prepaid credits ran out. Nothing was spent. Add credits in ":"Gemini's prepaid credits are used up, so new notes are paused. Add credits in ");
+    const a=node("a",null,"AI Studio billing");a.href=BILLING_URL;a.target="_blank";a.rel="noopener";p.append(a,", then make notes in the Claude watch list.");box.append(p)}
   box.append(node("p","vmfine","Notes are made by your Claude watch list, which confirms the cost first. This app never spends money. The docs are private in your Google Drive: only your Google account can open or edit them."));
 };
 const vmShow=k=>{
@@ -368,8 +375,8 @@ progress();status("local");renderAcct(null);
   try{store=await import("./store.js")}catch(e){console.warn("sync unavailable",e);store=null;renderAcct(null);return}
   let first=true;
   store.initStore({
-    onUser:(u,isOwner)=>{owner=!!(u&&isOwner);renderAcct(u);if(!u){links=null;status("local")}else if(!owner)status("guest");if(!owner){ndocs={};vOpen.clear()}for(const it of all)renderDoc(it.k);if(vmKey)vmSync()},
-    onDocs:d=>{ndocs=d&&typeof d.j==="string"?parseDocs(d.j,keys):{};for(const it of all)renderDoc(it.k);if(vmKey)vmSync()},
+    onUser:(u,isOwner)=>{owner=!!(u&&isOwner);renderAcct(u);if(!u){links=null;status("local")}else if(!owner)status("guest");if(!owner){ndocs={};nstate={v:{},g:null};vOpen.clear()}for(const it of all)renderDoc(it.k);if(vmKey)vmSync()},
+    onDocs:d=>{ndocs=d&&typeof d.j==="string"?parseDocs(d.j,keys):{};nstate=d&&typeof d.s==="string"?parseStates(d.s,keys):{v:{},g:null};for(const it of all)renderDoc(it.k);if(vmKey)vmSync()},
     onLinks:l=>{links=l;const pa=$("planArtifact");if(pa&&l&&typeof l.artifact==="string"&&l.artifact.startsWith("https://claude.ai/"))pa.href=l.artifact;if(vmKey)vmSync()},
     onStatus:s=>status(s),
     onVideos:(changes,fromCache,pending)=>{

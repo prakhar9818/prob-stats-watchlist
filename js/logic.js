@@ -80,3 +80,12 @@ export function parseDocs(j,validKeys){
   }
   return out;
 }
+
+// Processing states from users/{uid}/meta/docs (field s): {v: {key: {s: "paused"|"blocked", n, at}}, g: {s: "ok"|"nocredit", at} | null}
+export function parseStates(j,validKeys){
+  let o;try{o=JSON.parse(typeof j==="string"?j:"")}catch(e){return {v:{},g:null}}
+  const clean=(x,allowed)=>x&&typeof x==="object"&&allowed.includes(x.s)?{s:x.s,n:typeof x.n==="string"?x.n.slice(0,160):"",at:typeof x.at==="string"?x.at:""}:null;
+  const v={};
+  if(o&&o.v&&typeof o.v==="object")for(const [k,x] of Object.entries(o.v)){if(!validKeys.has(k))continue;const c=clean(x,["paused","blocked"]);if(c)v[k]=c}
+  return {v,g:o?clean(o.g,["ok","nocredit"]):null};
+}

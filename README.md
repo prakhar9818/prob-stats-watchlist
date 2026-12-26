@@ -65,6 +65,13 @@ Add `?mute=1` to the address to start every video muted (handy in a library or w
 
 Notes from the videos (Google Docs made with Gemini) are created by a background Claude task that only the owner's Claude account can run, from the Claude watch list. That page asks you to confirm the estimated cost before anything starts. The app links to it ("Make notes in the Claude watch list") and to each group's notes folder in Google Drive. Both links are kept in your private settings in the database, not in this public code.
 
+**How notes avoid errors and wasted money** (all done by the Claude watch list and its background task; the app only shows the result):
+
+- **Credits first.** Gemini is paid from prepaid credits in AI Studio. When they run out, every request is refused with error 402. Each run first makes one tiny check call (well under ₹1); if credits are empty it stops before any video, marks the videos *paused* (not failed) and records it. The Claude page then warns before spending, and the app shows "paused · credits" with a link to AI Studio billing. Refused requests cost nothing.
+- **Never paying twice.** Gemini's answer for each video is saved in Drive (*Gemini answers* folder) before the notes are written. A retry, or a new version of the notes, reuses it at no Gemini cost unless you tick "Have Gemini watch again". Uploads are checked first, so a retried run never makes a duplicate doc.
+- **Videos Gemini can't use** (private, removed, too long…) are marked *blocked* with the reason, left out of bulk runs, and shown as "can't open video" here. All 109 videos were checked on 26 Dec 2026: every one is public and playable, the longest is 54 minutes.
+- **Runs sized by length.** A run holds up to 4 videos and about 75 minutes of video, so long NPTEL lectures don't overload one run.
+
 Firebase runs on the free **Spark plan** with no billing account attached, so it can't be charged either. If a free quota were ever exceeded, Firebase would stop serving until the next day rather than bill.
 
 ## How it works
@@ -87,7 +94,7 @@ Google Sheet "Prob & Stats watch list · sync"  ◄──►  Claude watch list 
 |---|---|---|
 | `users/{uid}/videos/{videoKey}` | `d` bool, `c` string (≤ 5000 chars), `u` ms timestamp, `pos` s, `dur` s | watched, note, last change, resume position, length |
 | `users/{uid}/meta/links` | `artifact`, `folders.{g1..g7}` | private links to the Claude watch list and the Drive notes folders |
-| `users/{uid}/meta/docs` | `j` JSON string `{videoKey: [[version, Google Doc id, made ms], …]}`, `u` ms | each video's notes docs, newest first; written only by the sync script |
+| `users/{uid}/meta/docs` | `j` JSON string `{videoKey: [[version, Google Doc id, made ms], …]}`, `s` JSON string `{v: {videoKey: {s: paused\|blocked, n, at}}, g: {s: ok\|nocredit, at}}`, `u` ms | each video's notes docs (newest first) and processing state; written only by the sync script |
 
 Video keys look like `pb5` (Probability Bites #5) or `np46` (NPTEL lesson 46).
 
@@ -189,7 +196,7 @@ The Claude page can't reach Firestore, and this app can't reach the Claude page'
 | key | video | watched | note | updated (ms) | position (s) | length (s) |
 |---|---|---|---|---|---|---|
 
-- **Notes docs → app.** When the Claude page finds the notes docs in Drive, it writes each video's list to the sheet's **docs** tab (`key | [[version, doc id, made ms], …]`). The script checks every entry (known video key, well-formed doc id) and copies the list to `users/{uid}/meta/docs` whenever it changes.
+- **Notes docs → app.** When the Claude page finds the notes docs in Drive, it writes each video's list to the sheet's **docs** tab (`key | [[version, doc id, made ms], …] | state`), plus a `_gemini` row with the credit state. The script checks every entry (known video key, well-formed doc id) and copies the list to `users/{uid}/meta/docs` whenever it changes.
 - **Claude page ⇄ sheet.** The Claude page reads the sheet with the owner's Google Sheets connector when it opens, every minute while it's visible, and about 2.5 s after any change. It writes only *watched*, *note* and *updated*.
 - **Sheet ⇄ app.** A Google Apps Script bound to the sheet (`bridge/Code.gs`, project "Watch list sync") runs every minute as the owner. It asks Firestore only for records changed in the last few minutes (about one read when nothing changed), reads everything every 6 hours, and copies each row whichever way is newer. From the sheet it writes only *watched*, *note* and *updated*, so the app's saved position is kept.
 - **Conflicts:** for each video the newer *updated* time wins, the same rule the app and the page use on their own.
