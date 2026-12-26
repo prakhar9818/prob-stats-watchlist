@@ -35,3 +35,4 @@
 .vmkeys{margin:10px 0 0;color:var(--faint);font-size:12px}
 .vmkeys kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
 @media(max-width:600px){.vmkeys{display:none}}
+#vm-t:focus{outline:none}
