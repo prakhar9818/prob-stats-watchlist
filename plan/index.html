@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Semester 1 reading plan</title>
+<meta name="description" content="What to read by which date in Semester 1: probability, algorithms, computer systems and machine learning.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121314);--ink:light-dark(#15171a,#f1f1ef);--mut:light-dark(#565b63,#a9aeb6);--rule:light-dark(#d9dbde,#33363a);--soft:light-dark(#f2f3f4,#1d1f21);
+--prob:light-dark(#2451d6,#2f5ce0);--algo:light-dark(#c9360b,#c43a12);--sys:light-dark(#0a7480,#0c7a86);--ml:light-dark(#862a8b,#94389a);
+--probt:light-dark(#2451d6,#9db6ff);--algot:light-dark(#b8310a,#ffa587);--syst:light-dark(#0a6a75,#72d0da);--mlt:light-dark(#862a8b,#e2a0e6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:clamp(24px,4vw,48px) max(16px,3vw) 56px}
+h1,h2,h3,p,ul{margin:0}h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;font-weight:800;letter-spacing:-.01em}
+a{color:inherit;text-underline-offset:3px}a:focus-visible,.scroll:focus-visible{outline:3px solid var(--prob);outline-offset:3px}
+.scroll{overflow-x:auto}.mut{color:var(--mut)}
+.prob{--f:var(--prob);--t:var(--probt)}.algo{--f:var(--algo);--t:var(--algot)}.sys{--f:var(--sys);--t:var(--syst)}.ml{--f:var(--ml);--t:var(--mlt)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 48px;align-items:end;padding-bottom:24px}
+.top p{font-size:18px;margin-top:10px;max-width:34em}
+.rule{list-style:none;padding:0;display:grid;gap:8px}.rule li{border-top:2px solid var(--ink);padding-top:7px}.rule b{font-weight:800}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="top">
+ <div><h1>Semester 1 reading plan</h1><p>Read every topic once before IIT Patna teaches it. <b id="next"></b></p></div>
+ <ul class="rule">
+  <li><b>Every study day:</b> 1 probability video + 1 algorithms or systems topic</li>
+  <li><b>Study days:</b> Monday to Saturday until 22 Jan, then Monday to Friday</li>
+  <li><b>Fridays from 5 Feb:</b> 1 short ML topic as well</li>
+ </ul>
+</header>
+
+<style>
+.chart{border-block:3px solid var(--ink)}
+.plot{position:relative;min-width:1060px;padding:34px 0 46px}
+.lane{position:relative;height:58px;margin-left:104px;border-top:1px solid var(--rule)}
+.lane>b{position:absolute;left:-104px;top:18px;color:var(--t);font-weight:800;font-size:15px}
+.bar{position:absolute;top:10px;height:40px}.bar i{display:block;height:15px;background:var(--f);margin-top:3px}
+.bar span{font-size:13px;line-height:19px;white-space:nowrap;display:block;width:max-content;font-weight:600;background:var(--bg);padding-right:4px}
+.dot{position:absolute;top:22px;width:13px;height:13px;border-radius:50%;background:var(--f);transform:translateX(-50%)}
+.over{position:absolute;inset:0 0 0 104px;pointer-events:none}.lane{z-index:1}
+.dl{position:absolute;top:30px;bottom:44px;border-left:2px solid var(--ink)}.dl b{position:absolute;top:-25px;left:0;transform:translateX(-50%);font-weight:800;font-size:15px;white-space:nowrap}
+.zone{position:absolute;top:34px;bottom:0;background:light-dark(#15171a14,#ffffff1c)}.zone span{position:absolute;bottom:4px;left:4px;font-size:13px;line-height:1.25;white-space:nowrap}
+.now{position:absolute;top:34px;bottom:44px;border-left:3px dotted var(--algo)}.now span{position:absolute;bottom:-20px;left:0;font-size:13px;font-weight:800;color:var(--algot)}
+</style>
+<section class="chart scroll" tabindex="0" aria-label="Timeline of all batches from 29 December to the May exams"><div class="plot" id="plot"></div></section>
+
+<style>
+.stop{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px 32px;padding:34px 0;border-bottom:1px solid var(--rule)}
+.when b{display:block;font-size:44px;line-height:1;font-weight:800;letter-spacing:-.03em}.when span{display:block;color:var(--mut);font-size:15px;margin-top:6px}
+.when em{display:inline-block;font-style:normal;font-weight:800;font-size:14px;background:var(--ink);color:var(--bg);padding:3px 9px;margin-top:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:24px 20px;align-items:start}
+.card h3{background:var(--f);color:#fff;padding:10px 13px 11px;font-size:18px;line-height:1.2;font-weight:800}.card h3 small{display:block;font-size:13.5px;font-weight:600;margin-bottom:2px}
+.card .win{padding:9px 0 7px;font-size:14.5px;line-height:1.4}.card .win b{font-weight:800}
+.card ul{list-style:none;padding:0}.card li{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--rule);font-size:15.5px;line-height:1.35}
+.card li b{color:var(--t);font-weight:800;font-variant-numeric:tabular-nums}.card.wide{grid-column:1/-1}.card.wide ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));column-gap:20px}.card li.one{grid-template-columns:minmax(0,1fr)}.card li b.no{color:var(--mut);font-weight:600}
+.card .aft{border-top:1px solid var(--rule);padding-top:8px;font-size:14px;line-height:1.4;color:var(--mut)}
+.test{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 32px;background:var(--ink);color:var(--bg);margin-inline:calc(-1*max(16px,3vw));padding:16px max(16px,3vw);align-items:baseline}.test b{font-size:24px;font-weight:800;line-height:1.1}
+@media(max-width:760px){.stop,.test{grid-template-columns:minmax(0,1fr)}.when{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.when span,.when em{margin-top:0}}
+</style>
+<section id="plan" aria-label="What to cover by each date"></section>
+
+<style>
+.book{padding:44px 0 8px}.book>p{max-width:44em;margin:10px 0 20px}
+.sp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+.sp div{background:var(--algo);color:#fff;padding:16px 16px 18px;min-height:210px}.sp b{display:block;font-size:34px;line-height:1;font-weight:800}.sp strong{display:block;font-size:17px;line-height:1.2;margin:6px 0 12px}.sp p{font-size:15px;line-height:1.4;margin-top:5px}
+.gap{margin-top:18px;max-width:none!important}
+.know{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px 40px;padding-top:36px}.know h3{font-size:19px;font-weight:800;border-top:3px solid var(--ink);padding-top:10px;margin-bottom:6px}.know p{font-size:15.5px;margin-top:6px}
+</style>
+<section class="book"><h2>Your 4-part algorithms book</h2>
+<p>These are the chapters of <i>Algorithms Illuminated</i> by Tim Roughgarden. The chapter numbers run on through all four parts.</p>
+<div class="sp">
+ <div><b>Part 1</b><strong>The Basics, Ch 1–6</strong><p>By 11 Jan: Ch 1, 2, 4</p><p>By 5 Feb: Ch 5, and Ch 1 again for merge sort</p><p>By 5 Mar: Ch 3</p><p>After class: Ch 6</p></div>
+ <div><b>Part 2</b><strong>Graph Algorithms and Data Structures, Ch 7–12</strong><p>By 11 Jan: Ch 7, 10, 11, 12</p><p>By 5 Feb: Ch 10 and 11 again for sorting and searching</p><p>By 26 Mar: Ch 8, 9</p></div>
+ <div><b>Part 3</b><strong>Greedy Algorithms and Dynamic Programming, Ch 13–18</strong><p>By 5 Mar: Ch 13, 14, 16, 17</p><p>By 26 Mar: Ch 15, 18</p></div>
+ <div><b>Part 4</b><strong>Algorithms for NP-Hard Problems, Ch 19–24</strong><p>By 16 Apr: Ch 19, 22, 23</p><p>After class: Ch 20</p><p>Skip: Ch 21, 24</p></div>
+</div>
+<p class="gap"><b>Nine topics have no chapter of their own in this book:</b> linked lists, stacks and queues, tree traversals, counting and radix sort, rod cutting and matrix chain, backtracking, max flow, Rabin–Karp, KMP. They are marked “No chapter” above and need a video or CLRS. Your master plan already lists Abdul Bari's channel, so look there first.</p>
+</section>
+
+<section class="know">
+ <div><h3>Fixed</h3><p>Classes run 23 Jan to 30 Apr. Quiz 1 is 11–15 Mar, Quiz 2 is 22–26 Apr, and exams are on weekends from 1 to 30 May (<a href="https://cetpgex.iitp.ac.in/images/pdf/Academic%20Calendar/ACPGS27.pdf">official calendar</a>).</p></div>
+ <div><h3>Predicted</h3><p>“Likely taught” dates spread the official syllabus over the 14 class weeks. Your professors may go in another order. The spring timetable isn't out; <a href="https://cetpgex.iitp.ac.in/academics/time-table/m-tech-m-s-all-specialization-semester-i.html">last semester</a> probability was taught on weekday evenings, not weekends.</p><p>The ML topics assume your elective is Pattern Recognition.</p></div>
+ <div><h3>If you fall behind</h3><p>Don't chase the backlog. Read only what the next class will cover, and leave the rest for after class. If a professor announces a different topic, that topic goes first.</p></div>
+</section>
+</main>
+<script>
+{
+const D=(d,m,y=2027)=>Date.UTC(y,m-1,d)/864e5, X0=D(28,12,2026), X1=D(15,5), pc=x=>((x-X0)/(X1-X0)*100).toFixed(2)+"%";
+const N={prob:"Probability",algo:"Algorithms",sys:"Systems",ml:"ML"};
+const NO="No chapter", yt=q=>"https://www.youtube.com/results?search_query="+encodeURIComponent(q), a=(t,u)=>`<a href="${u}">${t}</a>`;
+// [subject, title, start, end, short label for the timeline, what the window holds, likely taught, rows, after class]
+const S=[
+ [D(22,1),"22 Jan","Friday, the day before classes start","",[
+  ["prob","Random variables",D(29,12,2026),D(20,1),"Random variables","29 Dec – 20 Jan · 20 videos","31 Jan",[["#21","Probability mass function"],["#22","Poisson"],["#23–25","Expected value and variance"],["#26–28","Conditional PMF, memoryless property, conditional expected value"],["#29","Cumulative distribution function"],["#30–31","Continuous random variables, PDF"],["#32–34","Exponential, Gaussian, Q function"],["#35–38","Expected value of continuous variables"],["#39–40","Functions of a random variable"]],"#41–43 moments and MGFs, #44–48 Gamma, Beta and other distributions, #49–51 solved problems. Already watched: #1–20."],
+  ["algo","Big-O and data structures",D(29,12,2026),D(11,1),"Big-O, data structures","29 Dec – 11 Jan · 12 topics","23 Jan",[["Part 1, Ch 1","Counting the cost of loops"],["Part 1, Ch 2","Big-O, Omega, Theta"],["Part 1, Ch 4","Recurrences, master theorem"],["Part 2, Ch 7","Graph representations"],["Part 2, Ch 10","Heaps and priority queues"],["Part 2, Ch 11","Binary search trees, AVL trees"],["Part 2, Ch 12","Hash tables"],[NO,"Arrays and linked lists"],[NO,"Stacks and queues"],[NO,"Binary trees and traversals"]],"red-black trees."],
+  ["sys","Architecture basics",D(12,1),D(19,1),"Basics","12 – 19 Jan · 7 topics","23 Jan",["Performance: CPI, MIPS, Amdahl's law","Memory addressing, endianness","Addressing modes","Instruction formats","Machine and assembly language","Assembly programs: loops, arrays, stack","RISC vs CISC"],""]]],
+ [D(5,2),"5 Feb","Friday","",[
+  ["algo","Sorting and searching",D(27,1),D(3,2),"Sorting","27 Jan – 3 Feb · 6 topics","18 Feb",[["Part 1, Ch 1","Merge sort"],["Part 1, Ch 5","Quicksort"],["Part 1, Ch 5","Why comparison sorts need n log n (§5.6)"],["Part 2, Ch 10","Heapsort"],["Part 2, Ch 11","Binary search on sorted arrays (§11.1)"],[NO,"Counting, radix and bucket sort"]],"finding the k-th smallest (Part 1, Ch 6)."],
+  ["sys","CPU and control unit",D(20,1),D(26,1),"CPU","20 – 26 Jan · 5 topics","6 Feb",["Registers and datapaths","Instruction cycle, micro-operations","Interrupts","Hardwired control unit","Microprogrammed control"],""],
+  ["ml","Bayes decision rule",0,0,"","Friday 5 Feb","26 Jan, so this may be catch-up",[[a("PB 50, 51",yt("Rich Radke PB 51 The Bayes Decision Rule")),"Class-conditional densities, Bayes decision rule"],[a("PB 65",yt("Rich Radke PB 65 Maximum A Posteriori Estimation")),"MAP estimation"]],""]]],
+ [D(19,2),"19 Feb","Friday","Assignment 1 is due 11–15 Feb",[
+  ["prob","Multiple random variables",D(21,1),D(15,2),"Multiple random variables","21 Jan – 15 Feb · 18 videos","24 Feb",[["#52–56","Joint and marginal PMF, PDF, CDF"],["#57","Joint Gaussian"],["#58","Independence"],["#59–60","Covariance and correlation"],["#61–63","Conditional PMFs and PDFs"],["#64–66","Law of iterated expectation"],["#67–69","Sums and transformations"]],"#70–72 additive properties, transformations with the Jacobian."],
+  ["sys","Pipelining, I/O and cache",D(4,2),D(17,2),"Pipelining, cache","4 – 17 Feb · 10 topics","18 Feb",["Pipeline speedup numericals","Data hazards and forwarding","Control hazards, branch prediction","Structural hazards","I/O: polling, interrupts, DMA","Memory hierarchy and locality","Cache mapping","Cache numericals: hit ratio, AMAT","Write policies and replacement","Virtual memory and the TLB"],"superscalar and Flynn's taxonomy, bus arbitration."],
+  ["ml","Two classifiers",0,0,"","Fridays 12 and 19 Feb","13 Feb",[["12 Feb",a("K-nearest neighbors","https://youtu.be/HVXime0nQeI")+" (StatQuest)"],["19 Feb",a("Linear discriminant analysis","https://youtu.be/azXCzI57Yfc")+" (StatQuest)"]],""]]],
+ [D(5,3),"5 Mar","Friday","Assignment 2 is due 25 Feb – 1 Mar",[
+  ["prob","Limit theorems",D(16,2),D(23,2),"Limits","16 – 23 Feb · 5 videos, 1 reading","7 Mar",[["#73","Markov and Chebyshev inequalities"],["#74","Laws of large numbers"],["#75–76","Central limit theorem"],["#77","Weak law vs CLT"],["Pishro-Nik, Ch 7","Types of convergence (not in the videos)"]],""],
+  ["algo","Divide and conquer, greedy, DP",D(18,2),D(26,2),"Greedy, DP","18 – 26 Feb · 7 topics","3 Mar",[["Part 1, Ch 3","Divide and conquer: Strassen, closest pair"],["Part 3, Ch 13","Greedy method and exchange proofs"],["Part 3, Ch 14","Huffman codes"],["Part 3, Ch 16","Dynamic programming, knapsack"],["Part 3, Ch 17","Sequence alignment (close to LCS)"],[NO,"Rod cutting, matrix chain"],[NO,"Backtracking: N-Queens, subset sum"]],"branch and bound (no chapter)."],
+  ["sys","Processes and scheduling",D(1,3),D(5,3),"Processes","1 – 5 Mar · 5 topics","16 Mar",["Process states and the PCB","fork, exec, wait","Threads","FCFS, SJF, SRTF with Gantt charts","Priority and round robin"],"multilevel queues."],
+  ["ml","Hidden Markov models",0,0,"","Fridays 26 Feb and 5 Mar","3 Mar",[["26 Feb",a("Markov chains, HMM idea",yt("Serrano Academy A friendly introduction to Bayes Theorem and Hidden Markov Models"))+" (Serrano.Academy)"],["5 Mar","Forward algorithm and Viterbi: work one small example by hand"]],"HMM training (Baum–Welch)."]]],
+ ["Quiz 1","11 – 15 March. No new reading on 11, 12 and 15 March."],
+ [D(26,3),"26 Mar","Friday","Assignment 3 is due 25–29 Mar",[
+  ["prob","Estimation, confidence intervals",D(24,2),D(25,3),"Estimation, confidence intervals","24 Feb – 25 Mar · 18 videos, 1 reading","17 Mar",[["#78","Maximum likelihood, easy introduction"],["#79–82","Chi-square, t and F distributions"],["#83–84","Unbiased and consistent estimators"],["#85–86","Least squares, method of moments, first MLE example"],["#87–88","More MLE examples, mean square error"],["#89–90","Sufficiency, UMVUE, Rao–Blackwell"],["NPTEL Inference","Rao–Cramér inequality, efficiency (not in the videos)"],["#91","Confidence interval, the idea"],["#92–95","Confidence intervals I–IV"]],"MLE invariance and sample size, which the videos don't name. From #79 on, read Part 1 of the notes first and watch only what stays unclear."],
+  ["algo","Graph algorithms",D(8,3),D(22,3),"Graphs","8 – 22 Mar · 8 topics","22 Mar",[["Part 2, Ch 8","BFS and shortest paths"],["Part 2, Ch 8","DFS and topological sort"],["Part 2, Ch 9","Dijkstra"],["Part 3, Ch 15","Prim's MST"],["Part 3, Ch 15","Kruskal's MST with union-find"],["Part 3, Ch 18","Bellman–Ford"],["Part 3, Ch 18","Floyd–Warshall"],[NO,"Max flow: Ford–Fulkerson"]],"strongly connected components (Part 2, §8.6), min cut and bipartite matching."],
+  ["ml","Ensembles and clustering",0,0,"","Fridays 19 and 26 Mar","17 Mar",[["19 Mar",a("Random forests","https://youtu.be/J4Wdy0Wc_xQ")+" and "+a("AdaBoost","https://youtu.be/LsK-xG1cLYA")+" (StatQuest)"],["26 Mar",a("K-means","https://youtu.be/4b5d3muPQmA")+" and "+a("hierarchical clustering","https://youtu.be/7xHsRkOdVwo")+" (StatQuest)"]],"DBSCAN, voting and stacking."]]],
+ [D(2,4),"2 Apr","Friday","The tightest stretch of the plan",[
+  ["sys","Synchronization and deadlocks",D(23,3),D(2,4),"Sync, deadlocks","23 Mar – 2 Apr · 9 topics","28 Mar",["Critical section, Peterson's solution","Test-and-set, compare-and-swap","Semaphores and mutex locks","Producer–consumer","Readers–writers, dining philosophers","Monitors","Deadlock conditions, resource graphs","Deadlock prevention","Banker's algorithm"],"deadlock detection and recovery."],
+  ["ml","Principal component analysis",0,0,"","Friday 2 Apr","2 Apr",[["2 Apr",a("PCA step by step","https://youtu.be/FgakZw6K1QQ")+" (StatQuest)"]],""]]],
+ [D(16,4),"16 Apr","Friday","Assignment 4 is due 8–12 Apr",[
+  ["prob","Hypothesis testing",D(26,3),D(14,4),"Hypothesis testing","26 Mar – 14 Apr · 14 videos","16 Apr",[["#96–98","Significance and hypothesis testing"],["#99","Testing the fit of a distribution"],["#100–101","Definitions, Type I and II errors"],["#102–104","Neyman–Pearson lemma and uses"],["#105–107","Tests for mean, variance, two samples"],["#108–109","Paired t-test, examples"]],"uniformly most powerful and likelihood-ratio tests."],
+  ["algo","NP-completeness and strings",D(5,4),D(8,4),"NP, strings","5 – 8 Apr · 4 topics","12 Apr",[["Part 4, Ch 19, 23","P, NP, NP-hard, NP-complete"],["Part 4, Ch 22","Reductions from 3-SAT"],[NO,"String matching: Rabin–Karp"],[NO,"KMP"]],"approximation (Part 4, Ch 20), randomized algorithms (Part 1, Ch 5–6), FFT (no chapter)."],
+  ["sys","Memory management",D(9,4),D(14,4),"Memory","9 – 14 Apr · 4 topics","17 Apr",["Contiguous allocation, fragmentation","Paging and address translation","Demand paging and page faults","Page replacement: FIFO, LRU, Optimal"],"multilevel page tables, segmentation, thrashing."],
+  ["ml","Mixtures and features",0,0,"","Fridays 9 and 16 Apr","early Feb and early Apr, so this may be catch-up",[["9 Apr",a("Gaussian mixture models",yt("Serrano Academy Gaussian Mixture Models"))+" and EM (Serrano.Academy)"],["16 Apr","Feature selection and scaling (your class notes)"]],"perceptron, Parzen windows, random fields, multi-label classification, image features."]]],
+ ["Quiz 2","22 – 26 April. Use 17–21 April for revision only."],
+ ["Exams","Weekends, 1 – 30 May. Classes end on 30 April."]
+];
+const stops=S.filter(s=>typeof s[0]==="number"), t=new Date(), today=Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/864e5, nx=stops.find(s=>s[0]>=today);
+const left=n=>n===0?"today":n===1?"1 day left":n+" days left";
+if(nx)document.getElementById("next").textContent=`Next deadline: ${nx[1]}, ${left(nx[0]-today)}.`;
+document.getElementById("plan").innerHTML=S.map(s=>typeof s[0]==="string"?`<div class="test"><b>${s[0]}</b><span>${s[1]}</span></div>`:
+ `<article class="stop"><div class="when"><b>${s[1]}</b><span>${s[2]}</span>${s[3]?`<span>${s[3]}</span>`:""}${s===nx?`<em>Next, ${left(s[0]-today)}</em>`:s[0]<today?"<em>Date passed</em>":""}</div><div class="cards">${s[4].map(c=>
+ `<section class="card ${c[0]}${s[4].length===4&&c[0]==="ml"?" wide":""}"><h3><small>${N[c[0]]}</small>${c[1]}</h3><p class="win"><b>${c[5]}</b><br><span class="mut">Likely taught from about ${c[6]}</span></p><ul>${c[7].map(r=>typeof r==="string"?`<li class="one">${r}</li>`:`<li><b${r[0]===NO?' class="no"':""}>${r[0]}</b><span>${r[1]}</span></li>`).join("")}</ul>${c[8]?`<p class="aft">After class: ${c[8]}</p>`:""}</section>`).join("")}</div></article>`).join("");
+const lane=k=>`<div class="lane ${k}"><b>${N[k]}</b>${k==="ml"?[D(5,2),D(12,2),D(19,2),D(26,2),D(5,3),D(19,3),D(26,3),D(2,4),D(9,4),D(16,4)].map(x=>`<i class="dot" style="left:${pc(x+.5)}"></i>`).join(""):stops.flatMap(s=>s[4]).filter(c=>c[0]===k).map(c=>`<div class="bar" style="left:${pc(c[2])};width:calc(${pc(c[3]+1)} - ${pc(c[2])} - 2px)"><span>${c[4]}</span><i></i></div>`).join("")}</div>`;
+const zone=(x,y,h)=>`<div class="zone" style="left:${pc(x)};width:calc(${pc(y)} - ${pc(x)})"><span>${h}</span></div>`;
+document.getElementById("plot").innerHTML=`<div class="over">${zone(D(23,1),D(24,1),"Classes start<br>23 Jan")}${zone(D(11,3),D(16,3),"Quiz 1<br>11–15 Mar")}${zone(D(22,4),D(27,4),"Quiz 2<br>22–26 Apr")}${zone(D(1,5),X1,"Exams<br>1–30 May")}${stops.map(s=>`<div class="dl" style="left:${pc(s[0]+1)}"><b>${s[1]}</b></div>`).join("")}${today>=X0&&today<X1?`<div class="now" style="left:${pc(today+.5)}"><span>Today</span></div>`:""}</div>`+Object.keys(N).map(lane).join("");
+}
+</script>
+</body></html>
