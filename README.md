@@ -4,7 +4,7 @@ A web app for working through the 109 Probability and Statistics lectures of IIT
 
 **Live app:** https://prakhar9818.github.io/prob-stats-watchlist/
 
-**Semester 1 reading plan:** https://prakhar9818.github.io/prob-stats-watchlist/plan/ (a separate page in `plan/index.html`: what to read by which date, in all four subjects)
+**Semester 1 plan:** https://prakhar9818.github.io/prob-stats-watchlist/plan/ (a separate page in `plan/index.html`: one topic a day, with assignment, quiz and exam weeks)
 
 It is the standalone version of the "Probability & Statistics watch list" page in Claude. That page keeps working and is still where notes are made automatically. Ticks and notes pass between the two through a Google Sheet, usually within two minutes (see [Sync with the Claude watch list](#sync-with-the-claude-watch-list)).
 
