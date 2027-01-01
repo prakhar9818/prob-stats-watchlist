@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Plan to 22 January</title>
+<meta name="description" content="A tap-to-tick study checklist for an e-ink screen."><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:#000;font:500 17px/1.25 "Amazon Ember","Helvetica Neue",Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:14px 16px 28px}h1,h2,p{margin:0}
+#now{border:4px solid #000;padding:9px 14px 11px;margin-bottom:9px}
+#now p{font-size:17px}#now h1{font-size:34px;line-height:1.1;margin:3px 0 5px}
+#sum{font-size:17px;font-weight:700;margin:0 0 8px}
+button{display:block;width:100%;margin:0;padding:0;border:0;border-top:1px solid #000;background:#fff;color:#000;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;border-radius:0}
+button.wk{border-top:4px solid #000}button.on{outline:0}button:focus-visible{outline:3px solid #000;outline-offset:-3px}
+.g{display:table;width:100%;table-layout:fixed;height:38px}.g>span{display:table-cell;vertical-align:middle;padding:3px 6px 3px 0}
+.bx{width:38px}.dt{width:76px;white-space:nowrap}.ic{width:34px;padding-right:0!important;text-align:right}.tp b{font-weight:700}.sr{width:206px;font-size:15px}
+svg{display:block}.ic svg{margin-left:auto;visibility:hidden}.due .ic svg{visibility:visible}
+.bx .v{visibility:hidden}.ok .bx .v{visibility:visible}.ok .tp b{text-decoration:line-through}
+.today{background:#000;color:#fff}.today svg{stroke:#fff}
+#end{border-top:4px solid #000;padding-top:10px;font-size:15px}#end p{margin-bottom:6px}#key svg{display:inline-block;vertical-align:-5px;margin-right:5px}
+@media(max-width:560px){#now h1{font-size:28px}.g>span.sr{display:block;width:auto;padding:0 6px 5px 0;margin-top:-3px}.g>span.tp,.g>span.sr{display:block;width:auto}.g{display:block;position:relative;height:auto;min-height:46px;padding:5px 36px 3px 116px}.g>span.bx{position:absolute;left:0;top:7px}.g>span.dt{position:absolute;left:38px;top:5px}.g>span.ic{position:absolute;right:0;top:7px;width:28px}body{font-size:16px}}
+</style></head><body><main>
+<div id="now"><p id="nd"></p><h1 id="nt"></h1><p id="ns"></p></div><p id="sum" aria-live="polite"></p><div id="list"></div>
+<div id="end"><p id="key"><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="#000" stroke-width="3"><circle cx="13" cy="15" r="9"/><path d="M13 15V10M9.5 2h7M13 2v4"/></svg>Due by today, not ticked yet</p><p>Tap a line to tick it. Tap again to undo. Ticks stay in this browser only.</p><p id="warn"></p></div>
+</main><script>
+(function(){
+var R=[["r1", 1, "Fri 1 Jan", "Probability", "Finish Poisson", "Video 22, notes"], ["r1b", 1, "Fri 1 Jan", "Algorithms", "Finish cost of loops", "Part 1, Ch 1"], ["r2", 2, "Sat 2 Jan", "Probability", "Expected value", "Videos 23–24, notes, book"], ["r4", 4, "Mon 4 Jan", "Algorithms", "Lists, stacks, queues", "CLRS 10.1–10.2"], ["r5", 5, "Tue 5 Jan", "Probability", "Variance", "Video 25, notes, book"], ["r6", 6, "Wed 6 Jan", "Algorithms", "Hash tables", "Part 2, Ch 12"], ["r7", 7, "Thu 7 Jan", "Probability", "CDF", "Video 29, notes, book"], ["r8", 8, "Fri 8 Jan", "Algorithms", "Binary trees", "CLRS 10.3, 12.1"], ["r9", 9, "Sat 9 Jan", "", "Box day: draw 5 slips, catch up", ""], ["r11", 11, "Mon 11 Jan", "Probability", "Continuous RVs, PDF", "Videos 30–31, notes, book"], ["r12", 12, "Tue 12 Jan", "Algorithms", "Binary search trees", "Part 2, Ch 11"], ["r13", 13, "Wed 13 Jan", "Probability", "Exponential", "Videos 27, 32, notes, book"], ["r14", 14, "Thu 14 Jan", "Algorithms", "Heaps and heapsort", "Part 2, Ch 10"], ["r15", 15, "Fri 15 Jan", "Probability", "Gaussian", "Videos 33–34, notes, book"], ["r16", 16, "Sat 16 Jan", "Systems", "CPI, Amdahl’s law", "Hamacher 1.6, 6.8, 12.7"], ["r18", 18, "Mon 18 Jan", "Systems", "Addressing modes", "Hamacher 2.1–2.4"], ["r19", 19, "Tue 19 Jan", "Systems", "Datapath, CPU cycle", "Hamacher 5.1–5.4"], ["r20", 20, "Wed 20 Jan", "ML", "Bayes decision rule", "PB 50–51"], ["r21", 21, "Thu 21 Jan", "ML", "Gaussian classes, LDA", "StatQuest, ISLP Ch 4"], ["r22", 22, "Fri 22 Jan", "", "Box day: draw 5 slips, preview first classes", ""]],K="plan22",st={},save=true,i;
+var BOX='<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#000" stroke-width="3"><rect x="2" y="2" width="22" height="22"/><path class="v" d="M6 13.5l5 5L20 8" stroke-width="4"/></svg>';
+var TIMER='<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#000" stroke-width="3"><circle cx="13" cy="15" r="9"/><path d="M13 15V10M9.5 2h7M13 2v4"/></svg>';
+function load(){try{st=JSON.parse(localStorage.getItem(K)||"{}")||{}}catch(e){st={};save=false}}
+function put(){try{localStorage.setItem(K,JSON.stringify(st));save=true}catch(e){save=false}}
+// The date in India, whatever time zone the Kindle reports. 1 to 22 = that day in January 2027.
+function day(){var t=new Date(new Date().getTime()+198e5);return Math.round((Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate())-Date.UTC(2026,11,31))/864e5)}
+function el(id){return document.getElementById(id)}
+var list=el("list"),btn=[],html="";
+for(i=0;i<R.length;i++){var r=R[i],wk=i===0||[4,11,18].indexOf(r[1])>-1;
+html+='<button type="button" data-i="'+i+'" class="'+(wk?"wk":"")+'"><span class="g"><span class="bx">'+BOX+'</span><span class="dt">'+(i&&R[i-1][1]===r[1]?"":r[2].replace(" Jan",""))+'</span><span class="tp"><b>'+r[4]+"</b>"+'</span>'+(r[5]?'<span class="sr">'+r[5]+"</span>":"")+'<span class="ic">'+TIMER+"</span></span></button>"}
+list.innerHTML=html;btn=list.getElementsByTagName("button");
+function draw(){var d=day(),done=0,due=0,now=[],src=[],left=[];
+for(i=0;i<R.length;i++){var r=R[i],ok=!!st[r[0]],late=!ok&&r[1]<=d,b=btn[i];
+if(ok)done++;if(late)due++;if(r[1]===d){now.push(r[4].replace(/:.*/,""));src.push(r[5]||r[4].replace(/^.*?: /,""))}if(late&&r[1]<d)left.push(r[4]);
+b.className=(/wk/.test(b.className)?"wk ":"")+(ok?"ok ":"")+(late?"due ":"")+(r[1]===d?"today":"");
+b.setAttribute("aria-pressed",ok?"true":"false");b.setAttribute("aria-label",r[2]+", "+r[4]+(ok?", done":late?", pending":""))}
+var t=new Date(Date.UTC(2026,11,31)+d*864e5),W=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],M=["January","February","March","April","May","June","July","August","September","October","November","December"];
+el("nd").innerHTML="Today, "+W[t.getUTCDay()]+" "+t.getUTCDate()+" "+M[t.getUTCMonth()];
+var head=now.length?now.join(", "):d>22?"This plan is finished":d<1?"Starts on 1 January":"Sunday: rest";
+el("nt").innerHTML=head;el("ns").innerHTML=src.length?src.join(" · "):"";
+document.title=now.length?"Today: "+head:"Plan to 22 January";
+el("sum").innerHTML=done+" done, "+due+" pending, "+(R.length-done-due)+" ahead";
+el("warn").innerHTML=save?"":"<b>This browser is not saving ticks.</b> They will disappear when you close the page."}
+list.onclick=function(e){var n=e.target;while(n&&n!==list&&n.tagName!=="BUTTON")n=n.parentNode;if(!n||n===list)return;
+load();var k=R[+n.getAttribute("data-i")][0];if(st[k])delete st[k];else st[k]=1;put();draw()};
+function again(){load();draw()}
+load();put();draw();setInterval(draw,3e5);window.onfocus=again;window.onpageshow=again;document.addEventListener("visibilitychange",again);
+})();
+</script></body></html>
